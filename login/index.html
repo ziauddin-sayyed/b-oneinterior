@@ -291,8 +291,8 @@
             <!-- Logo -->
             <div class="text-center mb-8">
                 <img src="../logo.png" alt="B-One Interior" class="h-20 mx-auto mb-4">
-                <h1 class="text-2xl font-bold text-white">Contractor Login</h1>
-                <p class="text-gray-400 mt-2">Sign in with your mobile number</p>
+                <h1 id="loginTitle" class="text-2xl font-bold text-white">Contractor Login</h1>
+                <p id="loginSubtitle" class="text-gray-400 mt-2">Sign in with your mobile number</p>
             </div>
 
             <!-- Error Message -->
@@ -361,9 +361,41 @@
                 </div>
             </div>
 
+            <!-- Staff Login -->
+            <div id="staffLoginSection" class="hidden">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Email Address</label>
+                    <input type="email" id="staffEmail" class="input-field w-full px-4 py-3 rounded-lg text-white"
+                        placeholder="staff@example.com" autocomplete="username">
+                </div>
+                <div class="mb-2">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">Password</label>
+                    <div class="relative">
+                        <input type="password" id="staffPassword" class="input-field w-full px-4 py-3 pr-16 rounded-lg text-white"
+                            placeholder="Enter your password" autocomplete="current-password">
+                        <button type="button" id="toggleStaffPassword"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-gold-500 text-xs font-bold">Show</button>
+                    </div>
+                </div>
+                <button type="button" id="staffLoginBtn"
+                    class="login-btn w-full py-3 rounded-lg text-black font-bold text-lg flex items-center justify-center gap-2 mt-6">
+                    <span id="staffLoginText">Sign In</span>
+                    <div id="staffLoginSpinner" class="hidden">
+                        <svg class="animate-spin h-5 w-5 text-black" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                    </div>
+                </button>
+            </div>
+
             <!-- Footer Links -->
             <div class="mt-8 text-center text-sm text-gray-400">
                 <a href="https://b-oneinterior.com/" class="text-gold-500 hover:underline">← Back to Home</a>
+                <span class="mx-2 text-gray-600">|</span>
+                <a href="#" id="staffLoginLink" class="text-gold-500 hover:underline">Staff Login</a>
             </div>
         </div>
     </main>
@@ -448,6 +480,16 @@
         const errorEl = document.getElementById('errorMessage');
         const successEl = document.getElementById('successMessage');
         const otpInputs = document.querySelectorAll('.otp-input');
+        const loginTitle = document.getElementById('loginTitle');
+        const loginSubtitle = document.getElementById('loginSubtitle');
+        const staffLoginSection = document.getElementById('staffLoginSection');
+        const staffLoginLink = document.getElementById('staffLoginLink');
+        const staffEmail = document.getElementById('staffEmail');
+        const staffPassword = document.getElementById('staffPassword');
+        const staffLoginBtn = document.getElementById('staffLoginBtn');
+        const staffLoginText = document.getElementById('staffLoginText');
+        const staffLoginSpinner = document.getElementById('staffLoginSpinner');
+        const toggleStaffPassword = document.getElementById('toggleStaffPassword');
 
         // ─── Helpers ───────────────────────────────────────────────
         function showError(msg) {
@@ -478,6 +520,163 @@
             verifyOtpText.textContent = loading ? 'Verifying OTP...' : 'Verify OTP';
             verifyOtpSpinner.classList.toggle('hidden', !loading);
         }
+
+        // ─── Staff email/password login ─────────────────────────────
+        function setStaffLoginLoading(loading) {
+            staffLoginBtn.disabled = loading;
+            staffLoginText.textContent = loading ? 'Signing In...' : 'Sign In';
+            staffLoginSpinner.classList.toggle('hidden', !loading);
+        }
+
+        function setLoginMode(mode) {
+            hideMessages();
+            if (mode === 'staff') {
+                stepPhone.classList.add('hidden');
+                stepOtp.classList.add('hidden');
+                staffLoginSection.classList.remove('hidden');
+                loginTitle.textContent = 'Staff Login';
+                loginSubtitle.textContent = 'Sign in with your email and password';
+                staffLoginLink.textContent = 'Customer Login';
+                setTimeout(function () { staffEmail.focus(); }, 50);
+            } else {
+                staffLoginSection.classList.add('hidden');
+                stepOtp.classList.add('hidden');
+                stepPhone.classList.remove('hidden');
+                loginTitle.textContent = 'Contractor Login';
+                loginSubtitle.textContent = 'Sign in with your mobile number';
+                staffLoginLink.textContent = 'Staff Login';
+            }
+        }
+
+        async function staffLogin() {
+            var email = staffEmail.value.trim();
+            var password = staffPassword.value;
+
+            if (!email || !password) {
+                showError('Enter your email address and password.');
+                return;
+            }
+
+            hideMessages();
+            setStaffLoginLoading(true);
+
+            try {
+                var res = await fetch(window.API_BASE_URL + '/graphql/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query:
+                            'mutation StaffLogin($email: String!, $password: String!) {' +
+                            '  tokenCreate(email: $email, password: $password) {' +
+                            '    token refreshToken csrfToken' +
+                            '    errors { field message code }' +
+                            '    user { id email firstName lastName isStaff }' +
+                            '  }' +
+                            '}',
+                        variables: { email: email, password: password }
+                    })
+                });
+                var json = await res.json();
+
+                if (json.errors && json.errors.length) {
+                    throw new Error(json.errors.map(function (e) { return e.message; }).join(' | '));
+                }
+
+                var payload = json.data && json.data.tokenCreate;
+                if (!payload) throw new Error('Login failed. Please try again.');
+                if (payload.errors && payload.errors.length) {
+                    throw new Error(payload.errors.map(function (e) { return e.message; }).join(' | '));
+                }
+                if (!payload.token) throw new Error('Login failed. Please try again.');
+                if (!payload.user || !payload.user.isStaff) {
+                    throw new Error('This account is not a staff account. Please use the customer login.');
+                }
+
+                localStorage.setItem('saleor_auth_token', payload.token);
+                localStorage.setItem('saleor_refresh_token', payload.refreshToken || '');
+                localStorage.setItem('saleor_csrf_token', payload.csrfToken || '');
+                localStorage.setItem('saleor_user_email', payload.user.email || email);
+                localStorage.setItem('saleor_user_is_staff', 'true');
+                localStorage.removeItem('saleor_user_phone');
+                localStorage.removeItem('saleor_user_first_name');
+                localStorage.removeItem('saleor_user_last_name');
+                if (payload.user.firstName) localStorage.setItem('saleor_user_first_name', payload.user.firstName);
+                if (payload.user.lastName) localStorage.setItem('saleor_user_last_name', payload.user.lastName);
+                localStorage.setItem('saleor_user_name',
+                    ((payload.user.firstName || '') + ' ' + (payload.user.lastName || '')).trim() || payload.user.email || email
+                );
+                // Start from the role/default channel; staff can change it on Profile.
+                localStorage.removeItem('saleor_channel');
+                localStorage.removeItem('role');
+
+                // Capture role metadata for the channel fallback used across the site.
+                try {
+                    var meRes = await fetch(window.API_BASE_URL + '/graphql/', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': 'Bearer ' + payload.token
+                        },
+                        body: JSON.stringify({ query: 'query { me { id isStaff metadata { key value } } }' })
+                    });
+                    var meJson = await meRes.json();
+                    var me = meJson && meJson.data && meJson.data.me;
+                    if (me) {
+                        if (typeof me.isStaff !== 'undefined') {
+                            localStorage.setItem('saleor_user_is_staff', me.isStaff ? 'true' : 'false');
+                        }
+                        localStorage.removeItem('role');
+                        if (me.metadata) {
+                            for (var i = 0; i < me.metadata.length; i++) {
+                                if (me.metadata[i].key === 'role') {
+                                    localStorage.setItem('role', me.metadata[i].value);
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                } catch (metadataError) {
+                    console.warn('Could not load staff metadata:', metadataError);
+                }
+
+                showSuccess('Staff login successful! Redirecting to your profile...');
+                setTimeout(function () {
+                    window.location.replace('../profile/');
+                }, 900);
+            } catch (err) {
+                console.error('Staff login error:', err);
+                showError(err.message || 'Staff login failed. Please try again.');
+            } finally {
+                setStaffLoginLoading(false);
+            }
+        }
+
+        staffLoginLink.addEventListener('click', function (event) {
+            event.preventDefault();
+            setLoginMode(staffLoginSection.classList.contains('hidden') ? 'staff' : 'customer');
+        });
+
+        toggleStaffPassword.addEventListener('click', function () {
+            var show = staffPassword.type === 'password';
+            staffPassword.type = show ? 'text' : 'password';
+            this.textContent = show ? 'Hide' : 'Show';
+        });
+
+        staffEmail.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                staffPassword.focus();
+            }
+        });
+
+        staffPassword.addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                staffLogin();
+            }
+        });
+
+        staffLoginBtn.addEventListener('click', staffLogin);
 
         function startResendTimer() {
             resendCooldown = 30;
