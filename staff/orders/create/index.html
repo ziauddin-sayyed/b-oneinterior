@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../../../config.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Create Order - B-One Interior</title>
+    <script src="../../../assets/js/tailwind.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: { 300: '#F4E5C2', 400: '#E8D4A0', 500: '#D4AF37', 600: '#C5A028', 700: '#B8941F' }
+                    }
+                }
+            }
+        };
+    </script>
+    <link rel="stylesheet" href="../../../assets/css/orders.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0a0a0a; color: #fff; }
+        .gold-gradient-bg { background: linear-gradient(135deg, #D4AF37 0%, #F5E6A3 50%, #D4AF37 100%); }
+        .gold-gradient-text { background: linear-gradient(135deg, #D4AF37, #F5E6A3, #D4AF37); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .card { background: #111; border: 1px solid rgba(212,175,55,.2); border-radius: 16px; }
+        .field-label { display:block; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:rgba(255,255,255,.55); margin-bottom:6px; }
+        .field { width:100%; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:10px; padding:10px 12px; color:#fff; font-size:13px; outline:none; }
+        .field:focus { border-color:#D4AF37; }
+        .field::placeholder { color:rgba(255,255,255,.35); }
+        select.field option { background:#1a1a1a; color:#fff; }
+        input, select, textarea { color-scheme: dark; }
+        .row-grid { display:grid; grid-template-columns: minmax(220px,2.4fr) 80px 80px 120px 110px 110px 36px; gap:8px; align-items:start; }
+        @media (max-width: 900px) {
+            .row-grid { grid-template-columns: 1fr 1fr; }
+            .row-grid .desc-cell { grid-column: 1 / -1; }
+            .row-grid .remove-cell { grid-column: 2; justify-self:end; }
+        }
+        .modal-backdrop { background:rgba(0,0,0,.75); backdrop-filter: blur(4px); }
+        .line-product-meta { font-size:11px; color:rgba(255,255,255,.45); margin-top:3px; }
+        .search-result { width:100%; text-align:left; border:1px solid rgba(255,255,255,.08); background:rgba(255,255,255,.04); border-radius:10px; padding:10px 12px; }
+        .search-result:hover { border-color:rgba(212,175,55,.5); background:rgba(212,175,55,.08); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="sticky top-0 z-40 bg-black/95 border-b border-gold-500/20 backdrop-blur">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center gap-3">
+            <a href="../" class="w-9 h-9 rounded-xl border border-gold-500/40 text-gold-500 flex items-center justify-center hover:bg-gold-500/10 transition" title="Back to orders">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <div class="min-w-0">
+                <h1 id="pageTitle" class="text-lg sm:text-xl font-black text-white truncate">Create Order</h1>
+                <p class="text-[11px] text-gray-500">Quotation · Proforma Invoice · Invoice</p>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <span id="channelBadge" class="hidden text-[10px] font-black uppercase tracking-widest text-gold-500 border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 rounded-full">Channel</span>
+                <a href="../../../profile/" class="text-xs font-bold text-gray-400 hover:text-gold-500">Profile</a>
+            </div>
+        </div>
+    </header>
+
+    <main id="app" class="max-w-7xl mx-auto px-4 py-6 hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Customer -->
+            <section class="card p-5 lg:col-span-2">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base font-black text-white">Customer</h2>
+                        <p class="text-xs text-gray-500">Search an existing customer or create a new one.</p>
+                    </div>
+                    <button type="button" id="newCustomerBtn" class="text-xs font-black uppercase tracking-widest text-gold-500 border border-gold-500/40 px-3 py-2 rounded-lg hover:bg-gold-500/10 transition">+ New</button>
+                </div>
+                <div class="relative">
+                    <input id="customerSearch" class="field" placeholder="Search by name, phone or email…" autocomplete="off">
+                    <div id="customerResults" class="hidden absolute z-30 mt-2 w-full max-h-72 overflow-y-auto bg-[#151515] border border-white/10 rounded-xl p-2 space-y-1 shadow-2xl"></div>
+                </div>
+
+                <div id="selectedCustomer" class="hidden mt-4 bg-black/40 border border-gold-500/20 rounded-xl p-4">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p id="customerName" class="font-bold text-white truncate">Customer</p>
+                            <p id="customerMeta" class="text-xs text-gray-400 mt-1"></p>
+                        </div>
+                        <button type="button" id="clearCustomerBtn" class="text-[10px] font-black uppercase tracking-widest text-red-400 hover:text-red-300">Clear</button>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <h3 class="text-xs font-black uppercase tracking-widest text-gold-500 mb-3">Address & GST</h3>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label class="field-label">First name</label><input id="addrFirstName" class="field" placeholder="First name"></div>
+                        <div><label class="field-label">Last name</label><input id="addrLastName" class="field" placeholder="Last name"></div>
+                    </div>
+                    <div class="mt-3"><label class="field-label">Company (optional)</label><input id="addrCompany" class="field" placeholder="Company name"></div>
+                    <div class="mt-3"><label class="field-label">Street address</label><input id="addrStreet1" class="field" placeholder="Street address"></div>
+                    <div class="mt-3"><label class="field-label">Street address 2 (optional)</label><input id="addrStreet2" class="field" placeholder="Area, landmark"></div>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
+                        <div><label class="field-label">City</label><input id="addrCity" class="field" placeholder="City"></div>
+                        <div><label class="field-label">State</label><select id="addrState" class="field"></select></div>
+                        <div><label class="field-label">PIN</label><input id="addrPostal" class="field" placeholder="400055"></div>
+                        <div><label class="field-label">Phone</label><input id="addrPhone" class="field" placeholder="+91…"></div>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                        <div><label class="field-label">Customer GSTIN</label><input id="customerGstin" class="field" placeholder="27ABCDE1234F1Z5"></div>
+                        <div><label class="field-label">Email</label><input id="customerEmail" class="field" placeholder="customer@example.com"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Document header -->
+            <section class="card p-5">
+                <h2 class="text-base font-black text-white mb-4">Document</h2>
+                <div class="space-y-3">
+                    <div>
+                        <label class="field-label">Document type</label>
+                        <select id="docType" class="field">
+                            <option value="quotation">Quotation</option>
+                            <option value="proforma-invoice">Proforma Invoice</option>
+                            <option value="invoice">Invoice</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label">Document number</label>
+                        <input id="docNumber" class="field" placeholder="Auto: QOT-<order no.>">
+                        <p class="text-[10px] text-gray-600 mt-1">Leave blank to auto-generate.</p>
+                    </div>
+                    <div>
+                        <label class="field-label">Date</label>
+                        <input id="docDate" class="field" placeholder="DD/MM/YYYY">
+                    </div>
+                    <div>
+                        <label class="field-label">Estimate reference</label>
+                        <input id="refNo" class="field" placeholder="EST-00001">
+                    </div>
+                    <div>
+                        <label class="field-label">State of supply</label>
+                        <select id="stateOfSupply" class="field"></select>
+                    </div>
+                    <div>
+                        <label class="field-label">Payment</label>
+                        <select id="paymentStatus" class="field">
+                            <option>Pending</option>
+                            <option>Advance Received</option>
+                            <option>Partially Paid</option>
+                            <option>Paid</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Line items -->
+        <section class="card p-5 mt-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <div>
+                    <h2 class="text-base font-black text-white">Line Items</h2>
+                    <p class="text-xs text-gray-500">Products and custom text lines.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" id="addProductBtn" class="gold-gradient-bg text-black text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-lg hover:opacity-90 transition">+ Product</button>
+                    <button type="button" id="addCustomLineBtn" class="border border-white/15 text-gray-200 text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-lg hover:border-gold-500/50 transition">+ Custom line</button>
+                </div>
+            </div>
+            <div class="hidden md:grid row-grid text-[10px] font-black uppercase tracking-widest text-gray-500 pb-2 border-b border-white/10">
+                <div>Description</div><div>Qty</div><div>Unit</div><div>Rate</div><div>GST</div><div class="text-right">Amount</div><div></div>
+            </div>
+            <div id="linesBody" class="space-y-2 mt-2"></div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <!-- Services -->
+            <section class="card p-5">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base font-black text-white">Services</h2>
+                        <p class="text-xs text-gray-500">Installation, transport, design, etc.</p>
+                    </div>
+                    <button type="button" id="addServiceBtn" class="text-xs font-black uppercase tracking-widest text-gold-500 border border-gold-500/40 px-3 py-2 rounded-lg hover:bg-gold-500/10 transition">+ Add</button>
+                </div>
+                <div id="servicesBody" class="space-y-3"></div>
+            </section>
+
+            <!-- Extra charges -->
+            <section class="card p-5">
+                <div class="flex items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h2 class="text-base font-black text-white">Extra Charges</h2>
+                        <p class="text-xs text-gray-500">Handling, labour, packaging, other.</p>
+                    </div>
+                    <button type="button" id="addChargeBtn" class="text-xs font-black uppercase tracking-widest text-gold-500 border border-gold-500/40 px-3 py-2 rounded-lg hover:bg-gold-500/10 transition">+ Add</button>
+                </div>
+                <div id="chargesBody" class="space-y-3"></div>
+            </section>
+        </div>
+
+        <!-- Terms & totals -->
+        <section class="card p-5 mt-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div>
+                    <h2 class="text-base font-black text-white mb-4">Description / Terms</h2>
+                    <textarea id="termsDescription" rows="8" class="field" placeholder="Printed in the Description block on the document…"></textarea>
+                    <div class="flex flex-wrap items-center gap-3 mt-4">
+                        <label class="inline-flex items-center gap-2 text-xs text-gray-300">
+                            <input type="checkbox" id="roundOff" class="accent-[#D4AF37]">
+                            Round off total
+                        </label>
+                        <input id="roundDelta" class="field max-w-[150px]" placeholder="Auto amount" inputmode="decimal">
+                    </div>
+                </div>
+                <div>
+                    <h2 class="text-base font-black text-white mb-4">Totals</h2>
+                    <div id="totalsBox" class="bg-black/40 border border-white/10 rounded-xl p-4 text-sm space-y-2"></div>
+                </div>
+            </div>
+        </section>
+
+        <div class="sticky bottom-0 z-30 mt-6 mb-4 bg-[#0a0a0a]/95 backdrop-blur border-t border-gold-500/20 py-3">
+            <div class="flex flex-wrap items-center gap-3">
+                <button type="button" id="saveBtn" class="gold-gradient-bg text-black font-black text-sm px-6 py-3 rounded-xl hover:opacity-90 transition disabled:opacity-60">Save Order</button>
+                <a href="../" class="text-sm font-bold text-gray-400 hover:text-white px-4 py-3">Cancel</a>
+                <span id="saveStatus" class="text-xs text-gray-400"></span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Product picker -->
+    <div id="productModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-3 modal-backdrop">
+        <div class="w-full max-w-3xl max-h-[90vh] overflow-hidden bg-[#111] border border-gold-500/25 rounded-2xl flex flex-col">
+            <div class="p-4 border-b border-white/10 flex items-center gap-3">
+                <input id="productSearch" class="field" placeholder="Search products by name or SKU…" autocomplete="off">
+                <button type="button" id="closeProductModal" class="text-gray-400 hover:text-white text-2xl leading-none px-2">×</button>
+            </div>
+            <div id="productResults" class="p-4 overflow-y-auto space-y-3">
+                <p class="text-sm text-gray-500">Type at least 2 characters to search.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- New customer -->
+    <div id="customerModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-3 modal-backdrop">
+        <div class="w-full max-w-lg bg-[#111] border border-gold-500/25 rounded-2xl p-5">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-base font-black text-white">Create new customer</h2>
+                <button type="button" id="closeCustomerModal" class="text-gray-400 hover:text-white text-2xl leading-none px-2">×</button>
+            </div>
+            <div class="space-y-3">
+                <div><label class="field-label">Name *</label><input id="newCustName" class="field" placeholder="Customer name"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="field-label">Phone</label><input id="newCustPhone" class="field" placeholder="+91…"></div>
+                    <div><label class="field-label">Email (optional)</label><input id="newCustEmail" class="field" placeholder="customer@example.com"></div>
+                </div>
+                <div><label class="field-label">GSTIN (optional)</label><input id="newCustGst" class="field" placeholder="27ABCDE1234F1Z5"></div>
+                <div><label class="field-label">Address</label><input id="newCustStreet" class="field" placeholder="Street address"></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label class="field-label">City</label><input id="newCustCity" class="field" placeholder="City"></div>
+                    <div><label class="field-label">State</label><select id="newCustState" class="field"></select></div>
+                </div>
+                <div><label class="field-label">PIN</label><input id="newCustPostal" class="field" placeholder="400055"></div>
+            </div>
+            <div id="newCustStatus" class="text-xs mt-3 text-red-400 hidden"></div>
+            <div class="flex gap-2 mt-5">
+                <button type="button" id="createCustomerBtn" class="gold-gradient-bg text-black text-xs font-black uppercase tracking-widest px-5 py-3 rounded-lg hover:opacity-90 transition">Create customer</button>
+                <button type="button" id="cancelCustomerBtn" class="text-xs font-bold text-gray-400 px-4 py-3">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Saved -->
+    <div id="savedModal" class="fixed inset-0 z-[80] hidden items-center justify-center p-3 modal-backdrop">
+        <div class="w-full max-w-lg bg-[#111] border border-gold-500/25 rounded-2xl p-6">
+            <h2 class="text-lg font-black text-white">Order saved</h2>
+            <p id="savedMessage" class="text-sm text-gray-400 mt-2"></p>
+            <div class="grid grid-cols-2 gap-2 mt-5">
+                <button type="button" id="savedPrintBtn" class="border border-gold-500/40 text-gold-500 text-xs font-black uppercase tracking-widest px-4 py-3 rounded-lg hover:bg-gold-500/10 transition">Print</button>
+                <button type="button" id="savedPdfBtn" class="gold-gradient-bg text-black text-xs font-black uppercase tracking-widest px-4 py-3 rounded-lg hover:opacity-90 transition">Download PDF</button>
+                <button type="button" id="savedWhatsappBtn" class="border border-green-500/40 text-green-400 text-xs font-black uppercase tracking-widest px-4 py-3 rounded-lg hover:bg-green-500/10 transition">WhatsApp</button>
+                <button type="button" id="savedOpenBtn" class="border border-white/15 text-gray-200 text-xs font-black uppercase tracking-widest px-4 py-3 rounded-lg hover:border-gold-500/50 transition">Open document</button>
+            </div>
+            <div class="flex gap-3 mt-5">
+                <a href="../" class="text-xs font-bold text-gray-400 hover:text-white">Back to orders</a>
+                <button type="button" id="savedNewBtn" class="text-xs font-bold text-gold-500 hover:text-gold-300">Create another</button>
+            </div>
+            <div id="savedStatus" class="text-xs text-gray-500 mt-3"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="../../../assets/js/orders/api.js"></script>
+    <script src="../../../assets/js/orders/document.js"></script>
+    <script src="../../../assets/js/orders/create.js"></script>
+</body>
+</html>

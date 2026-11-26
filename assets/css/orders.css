@@ -1,0 +1,133 @@
+/* A4 order document — Quotation / Proforma Invoice / Invoice. */
+* { box-sizing: border-box; }
+.hidden { display: none !important; }
+
+.ei-sheet {
+  width: 210mm;
+  min-height: 297mm;
+  background: #fff;
+  color: #20242b;
+  font: 10.5px/1.35 Arial, Helvetica, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+.ei-page { padding: 0; display: flex; flex-direction: column; flex: 1; }
+
+.ei-top { display: grid; grid-template-columns: 1.15fr .85fr; border: 1px solid #aeb4bd; }
+.ei-brand { display: flex; gap: 9px; padding: 7px 9px; align-items: flex-start; }
+.ei-mark { width: 56px; height: 56px; flex: none; border: 2px solid #203b70; display: grid; place-items: center; padding: 4px; background: #fff; }
+.ei-mark img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.ei-company h1 { margin: 0 0 1px; font-size: 21px; letter-spacing: .4px; color: #252b34; }
+.ei-company .ei-sub { font-weight: bold; letter-spacing: .5px; font-size: 9px; text-transform: uppercase; }
+.ei-company p { margin: 3px 0 0; font-size: 9px; }
+.ei-contact-line { margin-top: 4px !important; }
+.ei-contact-line span { margin-right: 6px; }
+.ei-sep { color: #8a93a0; }
+
+.ei-banner { background: linear-gradient(135deg, #f5f6f8, #d9dde3); display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; padding: 8px 10px; }
+.ei-banner strong { font-size: 19px; letter-spacing: .8px; }
+.ei-banner-head { align-items: flex-end; display: flex; flex-direction: column; gap: 2px; }
+.ei-banner-number { color: #344052; font-size: 10px; font-weight: 700; letter-spacing: .5px; }
+.ei-banner-art { width: 100%; height: 58px; margin-top: 5px; border: 1px solid #c1c6cd; background: repeating-linear-gradient(90deg, #aeb4bb 0 2px, #d8dce1 2px 54px); position: relative; overflow: hidden; }
+.ei-banner-art:after { content: "B-ONE INTERIOR"; position: absolute; inset: auto 0 0; text-align: center; padding: 3px; color: #344052; font-size: 8px; font-weight: bold; letter-spacing: 1px; background: #ffffffb8; }
+
+.ei-parties { display: grid; grid-template-columns: 1.15fr .85fr; border: 1px solid #aeb4bd; border-top: 0; }
+.ei-party, .ei-meta-box { padding: 6px 9px; }
+.ei-party { border-right: 1px solid #aeb4bd; }
+.ei-party p, .ei-meta-box p { margin: 2px 0; }
+.ei-label { color: #203b70; font-weight: 700; text-transform: uppercase; font-size: 8px; letter-spacing: .6px; margin-bottom: 4px; }
+
+.ei-items { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ei-items thead { display: table-header-group; }
+.ei-items tr { break-inside: avoid; }
+.ei-items th { background: #203b70; color: #fff; border: 1px solid #fff; padding: 4px; font-size: 9px; text-transform: uppercase; letter-spacing: .03em; }
+.ei-items td { border: 1px solid #aeb4bd; padding: 4px 5px; vertical-align: top; line-height: 1.5; }
+.ei-items .ei-sr { width: 6%; text-align: center; }
+.ei-items .ei-desc { width: 43%; }
+.ei-items .ei-hsn { width: 12%; text-align: center; }
+.ei-items .ei-unit { width: 8%; text-align: center; }
+.ei-items .ei-qty { width: 8%; text-align: center; }
+.ei-items .ei-rate, .ei-items .ei-amt { width: 11.5%; text-align: right; font-variant-numeric: tabular-nums; }
+.ei-product-title { font-weight: bold; }
+.ei-specs { margin: 2px 0 0; padding: 0; list-style: none; font-size: 9px; }
+.ei-specs li { margin: 0; }
+
+.ei-lower { display: grid; grid-template-columns: 1fr .9fr; border: 1px solid #aeb4bd; border-top: 0; break-inside: avoid; }
+.ei-bank { padding: 6px 8px; border-right: 1px solid #aeb4bd; }
+.ei-bank-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ei-bank p { margin: 2px 0; font-size: 9px; }
+.ei-paybox { border: 1px dashed #9aa3af; min-height: 88px; display: flex; align-items: center; justify-content: center; text-align: center; color: #536071; font-size: 9px; padding: 3px; overflow: hidden; }
+.ei-paybox img { max-width: 100%; max-height: 86px; object-fit: contain; }
+.ei-totals { padding: 0; }
+.ei-totals table { width: 100%; border-collapse: collapse; }
+.ei-totals td { border-bottom: 1px solid #aeb4bd; padding: 4px 6px; font-size: 9.5px; line-height: 1.5; }
+.ei-totals td:last-child { text-align: right; width: 42%; font-variant-numeric: tabular-nums; }
+.ei-totals .ei-grand td { background: #203b70; color: #fff; font-size: 15px; font-weight: bold; border: 0; }
+.ei-discount-note { margin: 3px 6px 0; font-size: 9px; color: #657080; }
+
+.ei-bottom { display: grid; grid-template-columns: 1fr 58mm; border: 1px solid #aeb4bd; border-top: 0; break-inside: avoid; }
+.ei-description { padding: 5px 9px; border-right: 1px solid #aeb4bd; }
+.ei-description p { margin: 1px 0; font-size: 9px; }
+.ei-foot { border: 1px solid #aeb4bd; border-top: 0; break-inside: avoid; display: flex; justify-content: flex-end; padding: 5px 9px; }
+.ei-signature { padding: 5px 9px; text-align: center; font-size: 9px; min-width: 52mm; display: flex; flex-direction: column; justify-content: flex-end; }
+.ei-stamp-img { display: block; height: 38px; width: auto; margin: 0 auto 1px; object-fit: contain; }
+.ei-sign-line { border-top: 1px solid #20242b; margin: 3px 0 3px; }
+.ei-muted { color: #657080; }
+.ei-empty { padding: 2mm; text-align: center; color: #657080; }
+
+.ei-sheet,
+.ei-sheet * {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Screen preview / document page */
+.order-doc-body {
+  margin: 0;
+  padding: 24px;
+  background: #eceff1;
+  color: #20242b;
+  font: 13px/1.4 Arial, Helvetica, sans-serif;
+}
+.ei-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 10px;
+  background: #fff;
+  border-bottom: 1px solid #c8cdd4;
+}
+.ei-toolbar button,
+.ei-toolbar a {
+  border: 1px solid #9aa3af;
+  background: #fff;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  color: #20242b;
+  text-decoration: none;
+  font-family: inherit;
+}
+.ei-toolbar button.ei-primary,
+.ei-toolbar a.ei-primary { background: #203b70; border-color: #203b70; color: #fff; }
+.ei-toolbar button:disabled { opacity: .55; cursor: wait; }
+.ei-sheet { margin: 8mm auto; box-shadow: 0 6px 24px rgba(0, 0, 0, .28); }
+
+@media print {
+  body { background: #fff; padding: 0; }
+  .ei-toolbar { display: none !important; }
+  .ei-sheet {
+    width: auto;
+    min-height: auto;
+    margin: 0;
+    box-shadow: none;
+  }
+  @page { size: A4 portrait; margin: 3mm; }
+}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../../config.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Draft Orders - B-One Interior</title>
+    <script src="../../assets/js/tailwind.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        gold: { 300: '#F4E5C2', 400: '#E8D4A0', 500: '#D4AF37', 600: '#C5A028', 700: '#B8941F' }
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: #0a0a0a; color: #fff; }
+        .gold-gradient-bg { background: linear-gradient(135deg, #D4AF37 0%, #F5E6A3 50%, #D4AF37 100%); }
+    </style>
+</head>
+<body class="min-h-screen">
+    <header class="sticky top-0 z-40 bg-black/95 border-b border-gold-500/20 backdrop-blur">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
+            <a href="../../profile/" class="w-9 h-9 rounded-xl border border-gold-500/40 text-gold-500 flex items-center justify-center hover:bg-gold-500/10 transition" title="Back to profile">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <div>
+                <h1 class="text-lg sm:text-xl font-black text-white">Draft Orders</h1>
+                <p class="text-[11px] text-gray-500">Quotations, proforma invoices and invoices</p>
+            </div>
+            <div class="ml-auto flex items-center gap-2">
+                <span id="channelBadge" class="hidden text-[10px] font-black uppercase tracking-widest text-gold-500 border border-gold-500/30 bg-gold-500/10 px-3 py-1.5 rounded-full">Channel</span>
+                <a href="./create/" class="gold-gradient-bg text-black text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-lg hover:opacity-90 transition">+ New Order</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 py-6">
+        <div id="ordersLoading" class="text-center py-16">
+            <svg class="animate-spin w-8 h-8 text-gold-500 mx-auto" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+            <p class="text-gray-400 mt-3">Loading draft orders…</p>
+        </div>
+
+        <div id="ordersEmpty" class="hidden text-center py-16 bg-[#111] border border-gold-500/20 rounded-2xl">
+            <p class="text-gray-400">No draft orders in this channel yet.</p>
+            <a href="./create/" class="inline-block mt-4 gold-gradient-bg text-black px-6 py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:opacity-90 transition">Create the first order</a>
+        </div>
+
+        <div id="ordersError" class="hidden text-center py-16 bg-[#111] border border-red-500/20 rounded-2xl">
+            <p class="text-red-400"></p>
+            <button type="button" onclick="location.reload()" class="mt-4 border border-white/15 text-gray-200 px-5 py-2.5 rounded-lg text-xs font-bold">Retry</button>
+        </div>
+
+        <div id="ordersList" class="hidden space-y-3"></div>
+    </main>
+
+    <script src="../../assets/js/orders/api.js"></script>
+    <script src="../../assets/js/orders/document.js"></script>
+    <script src="../../assets/js/orders/list.js"></script>
+</body>
+</html>

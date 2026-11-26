@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script src="../../../config.js"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex,nofollow">
+    <title>Order Document - B-One Interior</title>
+    <link rel="stylesheet" href="../../../assets/css/orders.css">
+</head>
+<body class="order-doc-body">
+    <div class="ei-toolbar">
+        <a href="../">← Orders</a>
+        <button type="button" id="printBtn" class="ei-primary">🖨 Print</button>
+        <button type="button" id="pdfBtn">⬇ Download PDF</button>
+        <button type="button" id="whatsappBtn">Share on WhatsApp</button>
+        <a href="#" id="editLink" class="hidden">Edit order</a>
+        <span id="docStatus" style="font-size:12px;color:#657080"></span>
+    </div>
+    <div id="document-root">
+        <p style="text-align:center;padding:40px;color:#657080;font-family:Arial,sans-serif">Loading document…</p>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="../../../assets/js/orders/api.js"></script>
+    <script src="../../../assets/js/orders/document.js"></script>
+    <script>
+        (async function () {
+            var allowed = await window.OrderApi.requireStaff("../../../login/");
+            if (!allowed) return;
+
+            var params = new URLSearchParams(window.location.search);
+            var id = params.get("id");
+            var root = document.getElementById("document-root");
+            var status = document.getElementById("docStatus");
+            var data = null;
+
+            if (!id) {
+                root.innerHTML = '<p style="text-align:center;padding:40px;color:#b91c1c;font-family:Arial,sans-serif">No order id supplied. Open a document from the orders list.</p>';
+                return;
+            }
+
+            try {
+                data = await window.OrderApi.loadDocumentData(id);
+                if (!data || !data.order) throw new Error("Order not found.");
+                root.innerHTML = window.OrderDocument.renderSheet(data);
+                var doc = window.OrderDocument.resolveDocument(data.order);
+                document.title = doc.title + " #" + (data.order.number || "") + " - B-One Interior";
+                document.getElementById("editLink").href = "../create/?id=" + encodeURIComponent(id);
+                document.getElementById("editLink").classList.remove("hidden");
+                status.textContent = doc.number;
+            } catch (err) {
+                root.innerHTML = '<p style="text-align:center;padding:40px;color:#b91c1c;font-family:Arial,sans-serif">' +
+                    String(err.message || err) + "</p>";
+                return;
+            }
+
+            document.getElementById("printBtn").addEventListener("click", async function () {
+                try { await window.OrderDocument.print(data); }
+                catch (err) { status.textContent = err.message || "Could not print."; }
+            });
+            document.getElementById("pdfBtn").addEventListener("click", async function () {
+                status.textContent = "Preparing PDF…";
+                try {
+                    await window.OrderDocument.downloadPdf(data);
+                    status.textContent = "PDF downloaded.";
+                } catch (err) {
+                    status.textContent = err.message || "Could not create PDF.";
+                }
+            });
+            document.getElementById("whatsappBtn").addEventListener("click", async function () {
+                var phone = window.OrderDocument.customerPhone(data);
+                if (!phone) {
+                    phone = window.prompt("WhatsApp number for this customer (with country code):", "") || "";
+                    if (!phone) return;
+                }
+                status.textContent = "Preparing PDF…";
+                try {
+                    var result = await window.OrderDocument.shareWhatsApp(data, phone);
+                    status.textContent = result === "shared" ? "Shared." : "PDF downloaded — attach it in WhatsApp.";
+                } catch (err) {
+                    if (err && err.name === "AbortError") { status.textContent = ""; return; }
+                    status.textContent = err.message || "Could not share on WhatsApp.";
+                }
+            });
+
+            if (params.get("autoprint") === "1") {
+                setTimeout(function () { document.getElementById("printBtn").click(); }, 350);
+            }
+            if (params.get("download") === "1") {
+                setTimeout(function () { document.getElementById("pdfBtn").click(); }, 350);
+            }
+            if (params.get("share") === "whatsapp") {
+                setTimeout(function () { document.getElementById("whatsappBtn").click(); }, 350);
+            }
+        })();
+    </script>
+</body>
+</html>
